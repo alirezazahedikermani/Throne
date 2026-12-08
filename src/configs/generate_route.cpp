@@ -43,6 +43,11 @@ namespace Configs {
             return ctx.os == Darwin && ctx.tunEnabled && ctx.policy.listeners;
         }
 
+        // Windows System DNS: the core points every adapter at 127.0.0.1 and ::1, where these inbounds hand each query to the DNS module.
+        bool windowsSystemDnsInbound(const BuildContext &ctx) {
+            return ctx.os == Windows && ctx.policy.listeners && dataManager->settingsRepo->spmode_system_dns;
+        }
+
         // preferred_by matches only during pre-match, leaving the copy inert at L4.
         QJsonObject l3BridgeTwin(const QJsonObject &rule) {
             auto twin = rule;
@@ -266,6 +271,20 @@ namespace Configs {
                     {"reuse_addr", true},
                 });
             }
+            if (windowsSystemDnsInbound(ctx)) {
+                inbounds.prepend(QJsonObject{
+                    {"tag", tags::dnsSystem6},
+                    {"type", "direct"},
+                    {"listen", "::1"},
+                    {"listen_port", 53},
+                });
+                inbounds.prepend(QJsonObject{
+                    {"tag", tags::dnsSystem},
+                    {"type", "direct"},
+                    {"listen", "127.0.0.1"},
+                    {"listen_port", 53},
+                });
+            }
 
             QJSONARRAY_ADD(inbounds, QString2QJsonObject(settings.custom_inbound)["inbounds"].toArray())
             ctx.result->coreConfig["inbounds"] = inbounds;
@@ -361,6 +380,11 @@ namespace Configs {
             if (systemDnsInbound(ctx)) {
                 injected.dnsSystem = QJsonObject{
                     {"inbound", tags::dnsSystem},
+                    {"action", "hijack-dns"},
+                };
+            } else if (windowsSystemDnsInbound(ctx)) {
+                injected.dnsSystem = QJsonObject{
+                    {"inbound", QJsonArray{tags::dnsSystem, tags::dnsSystem6}},
                     {"action", "hijack-dns"},
                 };
             }

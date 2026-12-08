@@ -206,6 +206,34 @@ namespace Engine {
         return m_coordinator->restartResumeTarget(change.interactive, change.restartSerial);
     }
 
+    bool ConnectionManager::setSystemDns(bool enable, const ModeChange &change) {
+        ENGINE_CHECK_MAIN_THREAD();
+        const auto &settings = Configs::dataManager->settingsRepo;
+#ifndef Q_OS_WIN
+        if (enable) MW_show_log(MainWindowTr::tr("System DNS is only available on Windows."));
+        settings->spmode_system_dns = false;
+        emit statusChanged();
+        return false;
+#else
+        if (enable == settings->spmode_system_dns) return false;
+        // Changing the adapters' DNS needs an elevated core, the same grant Tun uses.
+        if (enable && !settings->disable_privilege_req && !tunPrivileged() && !ensureTunPrivileges(change.interactive)) {
+            emit statusChanged();
+            return false;
+        }
+        settings->spmode_system_dns = enable;
+        if (change.save) {
+            settings->remember_system_dns = enable;
+            settings->Save();
+        }
+        emit statusChanged();
+
+        // The listener and the DNS change come with the core config, so a running profile restarts to take it up or let it go.
+        if (!change.restart || !runningSnapshot()) return false;
+        return m_coordinator->restartResumeTarget(change.interactive, change.restartSerial);
+#endif
+    }
+
     bool ConnectionManager::chooseRoute(int routeId, bool interactive, quint64 restartSerial) {
         ENGINE_CHECK_MAIN_THREAD();
         const auto &settings = Configs::dataManager->settingsRepo;

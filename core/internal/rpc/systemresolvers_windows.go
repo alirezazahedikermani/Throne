@@ -5,10 +5,15 @@ package rpc
 import (
 	"net/netip"
 
+	"ThroneCore/internal/sysdns"
 	"ThroneCore/internal/winipcfg"
 )
 
 func interfaceResolvers(index int) []netip.Addr {
+	// System DNS points the adapter at our own listener; what it used before is the physical network's.
+	if previous := sysdns.PreviousResolvers(index); len(previous) > 0 {
+		return previous
+	}
 	luid, err := winipcfg.LUIDFromIndex(uint32(index))
 	if err != nil {
 		return nil
