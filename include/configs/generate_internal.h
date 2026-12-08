@@ -43,6 +43,8 @@ namespace Configs {
 
             constexpr auto dnsIn = "dns-in";
             constexpr auto dnsSystem = "dns-system";
+            // Windows System DNS: the IPv6 twin of dnsSystem on [::1]:53; the core reads both tags.
+            constexpr auto dnsSystem6 = "dns-system-v6";
             constexpr auto mixedIn = "mixed-in";
             constexpr auto tunIn = "tun-in";
             constexpr auto xrayFullConfigIn = XrayFullConfigBridgeTag;

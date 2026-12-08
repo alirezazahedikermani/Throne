@@ -181,6 +181,7 @@ namespace Configs {
         // Remember
         bool remember_system_proxy = false;
         bool remember_tun = false;
+        bool remember_system_dns = false;
         int remember_id = NoProfileId;
         bool remember_enable = false;
         bool windows_set_admin = false;

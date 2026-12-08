@@ -92,6 +92,7 @@ func watchParent(pid int, name string) {
 	}
 	if runtime.GOOS == "windows" {
 		state, err := parent.Wait()
+		sysdns.Release()
 		log.Fatalln(name+" exited:", state, err)
 	} else {
 		for {

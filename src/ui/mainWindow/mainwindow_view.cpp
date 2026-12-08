@@ -282,6 +282,7 @@ void MainWindow::refresh_status(const QString &traffic_update) {
     syncConnectionSourceColumn();
     ui->checkBox_VPN->setChecked(settings->spmode_vpn);
     ui->checkBox_SystemProxy->setChecked(settings->spmode_system_proxy);
+    ui->checkBox_SystemDns->setChecked(settings->spmode_system_dns);
     if (select_mode) {
         ui->label_running->setText(tr("Select") + " *");
         ui->label_running->setToolTip(tr("Double-click or press Enter to pick a profile; Esc to cancel."));

@@ -80,6 +80,7 @@ namespace Engine {
         if (m_shutdownOptions.persistModes) {
             settings->remember_system_proxy = settings->spmode_system_proxy;
             settings->remember_tun = settings->spmode_vpn;
+            settings->remember_system_dns = settings->spmode_system_dns;
         }
 
         settings->Save();

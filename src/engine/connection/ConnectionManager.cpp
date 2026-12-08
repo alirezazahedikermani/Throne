@@ -80,6 +80,11 @@ namespace Engine {
             if (settings->remember_enable && settings->remember_system_proxy) {
                 setSystemProxy(true, ModeChange{.save = false});
             }
+#ifdef Q_OS_WIN
+            if (settings->remember_enable && settings->remember_system_dns) {
+                setSystemDns(true, ModeChange{.save = false, .interactive = false, .restart = false});
+            }
+#endif
             if ((settings->remember_enable && settings->remember_tun) || settings->flag_restart_tun_on) {
                 setTun(true, ModeChange{.save = settings->flag_restart_tun_on});
                 settings->flag_restart_tun_on = false;

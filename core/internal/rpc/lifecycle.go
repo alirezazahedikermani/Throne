@@ -106,11 +106,22 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 
 	// A macOS Tun whose system resolver cannot be pointed at it would start with every lookup scoped past it.
 	systemDNS := runtime.GOOS == "darwin" && in.GetTunIpv4Cidr() != ""
+	// Windows System DNS is asked for by the GUI's dns-system inbound; failing it only warns, so the profile still starts.
+	windowsSystemDNS := runtime.GOOS == "windows" && sysdns.Requested([]byte(in.GetCoreConfig()))
+	dropSystemDNS := false
 	if systemDNS {
 		if e := sysdns.Prepare(); e != nil {
 			stopSidecars()
 			err = E.Cause(e, "set up the system DNS")
 			return
+		}
+	} else if windowsSystemDNS {
+		if e := sysdns.Prepare(); e != nil {
+			sysdns.Release()
+			log.Println("System DNS is off:", e)
+			windowsSystemDNS, dropSystemDNS = false, true
+		} else {
+			systemDNS = true
 		}
 	}
 
@@ -123,6 +134,9 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 		if systemDNS {
 			sysdns.AdjustInbound(options)
 		}
+		if dropSystemDNS {
+			sysdns.DropInbounds(options)
+		}
 		probeRoutes = probe.CollectXrayProbeRoutes(options, in.GetXrayConfig(), in.GetXrayFullConfigs())
 	})
 	if err != nil {
@@ -132,7 +146,14 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 	probeRoutes.Register(box.Context())
 	setBoxInstance(box, cancel, routeRules)
 
-	if systemDNS {
+	if windowsSystemDNS {
+		if e := sysdns.Apply(box.Network().InterfaceMonitor()); e != nil {
+			// The listeners keep serving whatever adapters were pointed; the rest keep their own DNS.
+			log.Println("System DNS:", e)
+		} else {
+			log.Println("System DNS: the system resolver now uses 127.0.0.1:53")
+		}
+	} else if systemDNS {
 		if e := sysdns.Apply(box.Network().InterfaceMonitor()); e != nil {
 			sysdns.Release()
 			box.CloseWithTimeout(cancel, time.Second*2, log.Println, true)

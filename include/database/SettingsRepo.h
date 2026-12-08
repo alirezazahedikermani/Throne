@@ -47,6 +47,8 @@ namespace Configs {
         bool prepare_exit = false;
         bool spmode_vpn = false;
         bool spmode_system_proxy = false;
+        // Windows: the core points every adapter's DNS at its 127.0.0.1:53 listener while a profile runs.
+        bool spmode_system_dns = false;
         QString appdataDir = "";
         QStringList ignoreConnTag = {};
         int imported_count = 0;

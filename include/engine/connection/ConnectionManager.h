@@ -86,6 +86,9 @@ namespace Engine {
 
         bool setTun(bool enable, const ModeChange &change = {});
 
+        // Windows only: serve DNS on 127.0.0.1:53 through the running profile and point the system DNS at it.
+        bool setSystemDns(bool enable, const ModeChange &change = {});
+
         bool chooseRoute(int routeId, bool interactive = true, quint64 restartSerial = 0);
 
         // Any thread. Queued on one worker thread in call order; wait spins a nested loop until this change ran.
